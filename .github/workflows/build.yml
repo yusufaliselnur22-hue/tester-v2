@@ -1,0 +1,74 @@
+name: Build & Release HT3 Client
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Build Mod
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build with Gradle
+        run: ./gradlew build --no-daemon
+
+      - name: Get version from gradle.properties
+        id: get_version
+        run: |
+          VERSION=$(grep "mod_version" gradle.properties | cut -d'=' -f2 | tr -d ' ')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Prepare release zip
+        run: |
+          mkdir -p release_tmp
+          cp build/libs/ht3client-${{ steps.get_version.outputs.version }}.jar release_tmp/ht3client-${{ steps.get_version.outputs.version }}.jar
+          cp README.md release_tmp/ 2>/dev/null || true
+          cd release_tmp
+          zip -r ../ht3client-${{ steps.get_version.outputs.version }}.zip .
+          cd ..
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.get_version.outputs.version }}-${{ github.run_number }}
+          name: "HT3 Client v${{ steps.get_version.outputs.version }} (build ${{ github.run_number }})"
+          body: |
+            ## HT3 Client v${{ steps.get_version.outputs.version }}
+
+            ### Özellikler
+            - ✦ Özel nametag: `✦ HT3 | ismin` (sadece sende görünür)
+            - 🔍 Hile tespiti: Speed, Fly, KillAura, NoClip
+            - 🎛️ Menü: Sağ Shift ile aç/kapat
+
+            ### Kurulum
+            1. `.zip` dosyasını aç
+            2. `.jar` dosyasını Minecraft `mods/` klasörüne koy
+            3. Fabric Loader 1.21.1 ile başlat
+
+            ### Tuşlar
+            - **Sağ Shift**: Mod menüsünü aç
+          files: ht3client-${{ steps.get_version.outputs.version }}.zip
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
