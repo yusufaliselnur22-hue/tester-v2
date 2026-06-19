@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "ht3client",
+  "version": "${version}",
+  "name": "HT3 Client",
+  "description": "HT3 Client - Custom nametags & cheat detector",
+  "authors": ["HT3"],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/ht3client/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.ht3client.HT3Client"
+    ]
+  },
+  "mixins": [
+    "ht3client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.1",
+    "java": ">=21"
+  }
+}
